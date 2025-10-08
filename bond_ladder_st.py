@@ -6,12 +6,17 @@ from datetime import datetime, timedelta
 import numpy as np
 from io import BytesIO
 import base64
+import os
 
 st.set_page_config(page_title="Bond Ladder Analytics", layout="wide")
 
-# Function to generate PDF report
-def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yield, avg_maturity, duration):
+#### Function to generate a PDF report
+
+def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yield, avg_maturity, duration, logo_path=None):
     """Generate PDF report using matplotlib and reportlab"""
+
+
+#import report libraries on generation
     try:
         from reportlab.lib import colors
         from reportlab.lib.pagesizes import letter
@@ -22,6 +27,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
         from reportlab.pdfgen import canvas
         import matplotlib.pyplot as plt
         import matplotlib
+
         matplotlib.use('Agg')
         
         # Make a copy of the dataframe to avoid modifying the original
@@ -38,6 +44,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
             def __init__(self, *args, **kwargs):
                 canvas.Canvas.__init__(self, *args, **kwargs)
                 self.pages = []
+                self.logo_path = logo_path
                 
             def showPage(self):
                 self.pages.append(dict(self.__dict__))
@@ -54,6 +61,8 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
                 
             def draw_header_footer(self, page_num, page_count):
                 self.saveState()
+                # Header with logo
+                
                 # Footer
                 self.setFont('Helvetica', 9)
                 self.setFillColor(colors.HexColor('#7f8c8d'))
@@ -117,11 +126,21 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
             leading=14,
             alignment=TA_JUSTIFY
         )
-        
+
+
+
         # ====================
         # TITLE PAGE
         # ====================
-        elements.append(Spacer(1, 2*inch))
+        # Add logo to title page if provided
+        if logo_path and os.path.exists(logo_path):
+            try:
+                logo = Image(logo_path, width=1.75*inch, height=0.75*inch)
+                elements.append(logo)
+            except:
+                pass  # If logo fails to load, continue without it
+        
+        elements.append(Spacer(1, 1.5*inch))
         
         title = Paragraph("Bond Ladder Investment Proposal", title_style)
         elements.append(title)
@@ -129,14 +148,17 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
         subtitle = Paragraph("Portfolio Analysis & Strategy", subtitle_style)
         elements.append(subtitle)
         
-        elements.append(Spacer(1, 1*inch))
+        elements.append(Spacer(0.3, 1*inch))
         
         # Summary box on title page
+        maturity_min_years = float(df['years_to_maturity'].min()) if 'years_to_maturity' in df.columns and len(df) > 0 else 0.0
+        maturity_max_years = float(df['years_to_maturity'].max()) if 'years_to_maturity' in df.columns and len(df) > 0 else 0.0
         summary_box_data = [
             ['Portfolio Snapshot', ''],
             ['Total Investment', f'${total_invested:,.2f}'],
             ['Weighted Average Yield', f'{weighted_avg_yield:.2f}%'],
             ['Average Maturity', f'{avg_maturity:.1f} years'],
+            ['Maturity Range', f'{maturity_min_years:.1f} - {maturity_max_years:.1f} years'],
             ['Projected Annual Income', f'${total_annual_income:,.2f}'],
         ]
         
@@ -609,22 +631,124 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
         st.error(f"Error generating PDF: {e}")
         return None
 
+
+
+
+
+#==============================================================================================================================
+#==============================================================================================================================
+
+
 st.title("📊 Bond Ladder Analytics Dashboard")
 
-# Initialize session state for bonds
+# Initialize session state for bonds and logo
 if 'bonds' not in st.session_state:
     st.session_state.bonds = pd.DataFrame(columns=['security_name', 'security_type', 'amount', 'yield', 'maturity'])
+if 'logo_path' not in st.session_state:
+    # Set default logo path here if you have a static logo file
+    st.session_state.logo_path = "./logo.png"
+    # Or use environment variable:
+    # st.session_state.logo_path = os.getenv('BOND_LADDER_LOGO_PATH')
+    st.session_state.logo_path = "./logo.png"
+
+# Logo upload section
+st.header("Report Configuration")
+
+
+
+st.divider()
 
 st.header("Bond Portfolio Input")
+
+# CSV Template and Upload Section
+col1, col2 = st.columns(2)
+
+with col1:
+    st.subheader("📥 Upload CSV")
+    uploaded_file = st.file_uploader("Upload your bond portfolio CSV", type=['csv'], help="Upload a CSV file with your bond data")
+    
+    if uploaded_file is not None:
+        try:
+            uploaded_df = pd.read_csv(uploaded_file)
+            
+            # Validate required columns
+            required_cols = ['amount', 'yield', 'maturity']
+            optional_cols = ['security_name', 'security_type']
+            
+            missing_required = [col for col in required_cols if col not in uploaded_df.columns]
+            
+            if missing_required:
+                st.error(f"Missing required columns: {', '.join(missing_required)}")
+            else:
+                # Add optional columns if missing
+                for col in optional_cols:
+                    if col not in uploaded_df.columns:
+                        uploaded_df[col] = ''
+                
+                # Reorder columns to match expected format
+                uploaded_df = uploaded_df[['security_name', 'security_type', 'amount', 'yield', 'maturity']]
+                
+                # Convert maturity to datetime
+                uploaded_df['maturity'] = pd.to_datetime(uploaded_df['maturity'])
+                
+                # Update session state
+                st.session_state.bonds = uploaded_df
+                st.success(f"✅ Successfully loaded {len(uploaded_df)} bonds from CSV")
+        except Exception as e:
+            st.error(f"Error reading CSV: {str(e)}")
+
+with col2:
+    st.subheader("📄 Download Template")
+    
+    # Create template DataFrame
+    template_data = pd.DataFrame({
+        'security_name': ['US Treasury 5Y Note', 'Corporate Bond XYZ', 'Municipal Bond ABC'],
+        'security_type': ['Treasury', 'Corporate', 'Municipal'],
+        'amount': [10000.00, 15000.00, 12000.00],
+        'yield': [4.50, 5.25, 3.75],
+        'maturity': ['2026-12-31', '2028-06-30', '2027-03-15']
+    })
+    
+    # Convert to CSV
+    csv_template = template_data.to_csv(index=False)
+    
+    st.download_button(
+        label="📥 Download CSV Template",
+        data=csv_template,
+        file_name="bond_ladder_template.csv",
+        mime="text/csv",
+        help="Download a template CSV file to fill in your bond data",
+        use_container_width=True
+    )
+    
+    with st.expander("ℹ️ CSV Format Help"):
+        st.markdown("""
+        **Required Columns:**
+        - `amount`: Investment amount (e.g., 10000.00)
+        - `yield`: Annual yield percentage (e.g., 4.50)
+        - `maturity`: Maturity date (YYYY-MM-DD format)
+        
+        **Optional Columns:**
+        - `security_name`: Name of the bond
+        - `security_type`: Treasury, Municipal, or Corporate
+        
+        **Example:**
+        ```
+        security_name,security_type,amount,yield,maturity
+        US Treasury 5Y,Treasury,10000.00,4.50,2026-12-31
+        ```
+        """)
+
+st.divider()
 
 # Editable dataframe
 col1, col2 = st.columns([4, 1])
 
 with col1:
-    st.write("Enter your bonds below:")
+    st.write("Enter or edit your bonds below:")
     
 with col2:
-    num_bonds = st.number_input("Number of bonds", min_value=1, max_value=50, value=5, step=1)
+    num_bonds = st.number_input("Number of bonds", min_value=1, max_value=50, value=len(st.session_state.bonds) if len(st.session_state.bonds) > 0 else 5, step=1)
 
 # Create default data if needed
 if len(st.session_state.bonds) == 0 or len(st.session_state.bonds) != num_bonds:
@@ -648,10 +772,12 @@ edited_df = st.data_editor(
             help="Optional: e.g., US Treasury, Corporate Bond name",
             max_chars=100
         ),
-        "security_type": st.column_config.TextColumn(
+        "security_type": st.column_config.SelectboxColumn(
             "Security Type",
-            help="Optional: e.g., Treasury, Corporate, Municipal",
-            max_chars=50
+            help="Choose a bond category",
+            options=["Treasury", "Municipal", "Corporate"],
+            default="Treasury",
+            required=False
         ),
         "amount": st.column_config.NumberColumn(
             "Invested Amount ($)",
@@ -729,7 +855,7 @@ else:
     
     with col5:
         # PDF Export Button
-        pdf_buffer = generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yield, avg_maturity, duration)
+        pdf_buffer = generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yield, avg_maturity, duration, st.session_state.logo_path)
         if pdf_buffer:
             st.download_button(
                 label="📄 Export to PDF",
