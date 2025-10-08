@@ -89,7 +89,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
             parent=styles['Heading1'],
             fontName='Helvetica-Bold',
             fontSize=28,
-            textColor=colors.HexColor('#2c3e50'),
+            textColor=colors.HexColor('#8E7E57'),
             spaceAfter=12,
             alignment=TA_LEFT,
             leading=34
@@ -100,7 +100,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
             parent=styles['Normal'],
             fontName='Helvetica',
             fontSize=16,
-            textColor=colors.HexColor('#34495e'),
+            textColor=colors.HexColor('#C7BCA1'),
             spaceAfter=30,
             alignment=TA_LEFT
         )
@@ -110,7 +110,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
             parent=styles['Heading2'],
             fontName='Helvetica-Bold',
             fontSize=16,
-            textColor=colors.HexColor('#2c3e50'),
+            textColor=colors.HexColor('#8E7E57'),
             spaceAfter=10,
             spaceBefore=5,
             leading=20
@@ -135,7 +135,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
         # Add logo to title page if provided
         if logo_path and os.path.exists(logo_path):
             try:
-                logo = Image(logo_path, width=1.75*inch, height=0.75*inch)
+                logo = Image(logo_path, width=1.75*inch, height=0.85*inch)
                 elements.append(logo)
             except:
                 pass  # If logo fails to load, continue without it
@@ -164,7 +164,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
         
         summary_box = Table(summary_box_data, colWidths=[3*inch, 2*inch])
         summary_box.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#2c3e50')),
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#89837C')),
             ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
             ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
             ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
@@ -226,7 +226,6 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
             ['Number of Holdings', f'{len(df)}'],
             ['Weighted Average Yield', f'{weighted_avg_yield:.2f}%'],
             ['Annual Income', f'${total_annual_income:,.2f}'],
-            ['Portfolio Duration', f'{duration:.2f} years'],
             ['Average Maturity', f'{avg_maturity:.2f} years'],
             ['Total Projected Income', f'${total_income:,.2f}'],
             ['Total Return', f'${total_return:,.2f}'],
@@ -234,7 +233,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
         
         metrics_table = Table(metrics_data, colWidths=[3.5*inch, 2.5*inch])
         metrics_table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#34495e')),
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#89837C')),
             ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
             ('ALIGN', (0, 0), (0, -1), 'LEFT'),
             ('ALIGN', (1, 0), (1, -1), 'RIGHT'),
@@ -256,67 +255,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
         
         elements.append(metrics_table)
         
-        # ====================
-        # PAGE 3: MATURITY LADDER ANALYSIS
-        # ====================
-        elements.append(PageBreak())
-        
-        elements.append(Paragraph("Maturity Ladder Structure", heading_style))
-        elements.append(Spacer(1, 0.15*inch))
-        
-        ladder_text = """
-        The bond ladder structure provides systematic maturity dates that allow for regular reinvestment opportunities 
-        and liquidity events. This approach helps mitigate reinvestment risk and provides flexibility to respond to 
-        changing market conditions.
-        """
-        elements.append(Paragraph(ladder_text, body_style))
-        elements.append(Spacer(1, 0.2*inch))
-        
-        # Create maturity timeline chart
-        fig, ax = plt.subplots(figsize=(7, 4))
-        fig.patch.set_facecolor('white')
-        
-        scatter = ax.scatter(df['maturity'], df['amount'], c=df['yield'], 
-                           cmap='RdYlGn', s=250, alpha=0.8, edgecolors='white', linewidth=2, zorder=3)
-        ax.plot(df['maturity'], df['amount'], color='#3498db', alpha=0.3, linewidth=2, linestyle='--', zorder=2)
-        
-        ax.set_xlabel('Maturity Date', fontsize=11, fontweight='bold')
-        ax.set_ylabel('Investment Amount ($)', fontsize=11, fontweight='bold')
-        ax.set_title('Bond Maturity Timeline', fontsize=13, fontweight='bold', pad=15)
-        ax.tick_params(axis='x', rotation=30)
-        ax.grid(True, alpha=0.3, linestyle='-', linewidth=0.5)
-        ax.spines['top'].set_visible(False)
-        ax.spines['right'].set_visible(False)
-        
-        cbar = plt.colorbar(scatter, ax=ax)
-        cbar.set_label('Yield (%)', fontsize=10)
-        
-        plt.tight_layout()
-        
-        img_buffer = BytesIO()
-        plt.savefig(img_buffer, format='png', dpi=200, bbox_inches='tight', facecolor='white')
-        img_buffer.seek(0)
-        plt.close()
-        
-        img = Image(img_buffer, width=6.5*inch, height=3.5*inch)
-        elements.append(img)
-        elements.append(Spacer(1, 0.2*inch))
-        
-        # Maturity gap analysis
-        if len(df) > 1:
-            df_sorted = df.sort_values('maturity')
-            gaps = df_sorted['maturity'].diff().dt.days / 365.25
-            avg_gap = gaps.mean()
-            max_gap = gaps.max()
-            min_gap = gaps[gaps > 0].min() if any(gaps > 0) else 0
-            
-            gap_text = f"""
-            <b>Maturity Gap Analysis:</b> The ladder maintains an average spacing of {avg_gap:.1f} years between maturities, 
-            with gaps ranging from {min_gap:.1f} to {max_gap:.1f} years. This distribution provides regular liquidity events 
-            while maintaining portfolio stability.
-            """
-            elements.append(Paragraph(gap_text, body_style))
-        
+    
         # ====================
         # PAGE 4: YIELD ANALYSIS
         # ====================
@@ -526,7 +465,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
         
         bond_table = Table(bond_data, colWidths=[0.4*inch, 1.6*inch, 0.8*inch, 0.9*inch, 0.6*inch, 0.9*inch, 0.5*inch, 0.9*inch])
         bond_table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#34495e')),
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#89837C')),
             ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
             ('ALIGN', (0, 0), (2, -1), 'LEFT'),
             ('ALIGN', (3, 0), (-1, -1), 'RIGHT'),
@@ -585,7 +524,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
         
         projection_table = Table(projection_data, colWidths=[0.4*inch, 2*inch, 1.2*inch, 1.2*inch, 1.2*inch, 1.2*inch])
         projection_table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#34495e')),
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#89837C')),
             ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
             ('ALIGN', (0, 0), (1, -1), 'LEFT'),
             ('ALIGN', (2, 0), (-1, -1), 'RIGHT'),
@@ -594,7 +533,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
             ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
             ('TOPPADDING', (0, 0), (-1, 0), 10),
             ('BACKGROUND', (0, 1), (-1, -2), colors.white),
-            ('BACKGROUND', (0, -1), (-1, -1), colors.HexColor('#34495e')),
+            ('BACKGROUND', (0, -1), (-1, -1), colors.HexColor('#89837C')),
             ('TEXTCOLOR', (0, -1), (-1, -1), colors.white),
             ('FONTNAME', (0, 1), (-1, -2), 'Helvetica'),
             ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
