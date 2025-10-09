@@ -210,6 +210,23 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
         fig.patch.set_facecolor('white')
         
         colors_list = plt.cm.RdYlGn(np.linspace(0.3, 0.9, len(df)))
+
+        from matplotlib.colors import LinearSegmentedColormap
+
+
+        # Generate subtle tones around #bda97b
+        beige_soft = [
+            "#d8c9a1", "#d4c39a", "#d0bd93", "#ccb78d", "#c8b186",
+            "#c4ab80", "#c0a579", "#bc9f73", "#b9996e", "#b59368",
+            "#b18e63", "#ad885e", "#a98259", "#a57d54", "#a1774f"
+        ]
+
+        # Create custom colormap
+        beige_soft_cmap = LinearSegmentedColormap.from_list("beige_soft", beige_soft, N=15)
+
+        colors_list = beige_soft_cmap(np.linspace(0, 1, len(df)))
+
+
         bars = ax.bar(df['name'], df['yield'], color=colors_list, alpha=0.85, edgecolor='white', linewidth=1.5)
         
         # Add value labels on bars
@@ -259,7 +276,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
         maturity_by_year = df.groupby('maturity_year')['amount'].sum()
         
         bars = ax.bar(maturity_by_year.index, maturity_by_year.values, 
-                     color='#3498db', alpha=0.85, edgecolor='white', linewidth=1.5)
+                     color='#bda97b', alpha=0.85, edgecolor='white', linewidth=1.5)
         
         for bar in bars:
             height = bar.get_height()
