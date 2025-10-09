@@ -302,7 +302,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
         elements.append(Spacer(1, 0.2*inch))
         
         # Bond holdings table
-        bond_data = [['#', 'Type', 'Amount', 'Yield', 'Maturity', 'Years', 'Income']]
+        bond_data = [['#', 'Type', 'Amount', 'Yield', 'Maturity', 'Years', 'Annual Income']]
         for idx, row in df.iterrows():
             sec_type = row['security_type'] if row['security_type'] != '-' else '-'
             bond_data.append([
@@ -315,7 +315,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
                 f"${row['annual_income']:,.0f}"
             ])
         
-        bond_table = Table(bond_data, colWidths=[0.4*inch, 1.6*inch, 0.8*inch, 0.9*inch, 0.6*inch, 0.9*inch, 0.5*inch, 0.9*inch])
+        bond_table = Table(bond_data, colWidths=[0.4*inch, 1.6*inch, 0.8*inch, 0.5*inch, 0.6*inch, 0.5*inch, 1.2*inch])
         bond_table.setStyle(TableStyle([
             ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#89837C')),
             ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
