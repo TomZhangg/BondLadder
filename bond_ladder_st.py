@@ -120,7 +120,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
             'BodyText',
             parent=styles['Normal'],
             fontName='Helvetica',
-            fontSize=11,
+            fontSize=9,
             textColor=colors.HexColor('#2c3e50'),
             spaceAfter=12,
             leading=14,
@@ -145,7 +145,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
             except:
                 pass  # If logo fails to load, continue without it
         
-        elements.append(Spacer(1, 1.5*inch))
+        elements.append(Spacer(1, 1*inch))
         
         title = Paragraph("Bond Ladder Investment Proposal", title_style)
         elements.append(title)
@@ -237,9 +237,9 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
         img_buffer.seek(0)
         plt.close()
         
-        img = Image(img_buffer, width=6.5*inch, height=3.5*inch)
+        img = Image(img_buffer, width=6*inch, height=3.25*inch)
         elements.append(img)
-        elements.append(Spacer(1, 0.2*inch))
+        elements.append(Spacer(1, 0.15*inch))
         
         yield_analysis = f"""
         <b>Yield Strategy:</b> The ladder employs a diversified yield approach, with {weighted_avg_yield:.2f}% 
@@ -247,12 +247,6 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
         help offset reinvestment risk, while near-term holdings provide liquidity and stability.
         """
         elements.append(Paragraph(yield_analysis, body_style))
-        
-       
-        # ====================
-        # PAGE 6: MATURITY DISTRIBUTION
-        # ====================
-        elements.append(PageBreak())
         
         elements.append(Paragraph("Maturity Distribution", heading_style))
         elements.append(Spacer(1, 0.2*inch))
@@ -286,9 +280,9 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
         img_buffer.seek(0)
         plt.close()
         
-        img = Image(img_buffer, width=6.5*inch, height=3.5*inch)
+        img = Image(img_buffer, width=6*inch, height=3.25*inch)
         elements.append(img)
-        elements.append(Spacer(1, 0.2*inch))
+        elements.append(Spacer(1, 0.15*inch))
         
         # Year distribution analysis
         year_counts = df['maturity_year'].value_counts().sort_index()
@@ -308,7 +302,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
         elements.append(Spacer(1, 0.2*inch))
         
         # Bond holdings table
-        bond_data = [['#', 'Security Name', 'Type', 'Amount', 'Yield', 'Maturity', 'Years', 'Annual Income']]
+        bond_data = [['#', 'Type', 'Amount', 'Yield', 'Maturity', 'Years', 'Income']]
         for idx, row in df.iterrows():
             sec_type = row['security_type'] if row['security_type'] != '-' else '-'
             bond_data.append([
