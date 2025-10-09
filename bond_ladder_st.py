@@ -196,6 +196,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
         
 
         
+    
         # ====================
         # PAGE 4: YIELD ANALYSIS
         # ====================
@@ -247,61 +248,102 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
         """
         elements.append(Paragraph(yield_analysis, body_style))
         
- 
-        
+       
         # ====================
-        # PAGE 8: INCOME PROJECTION
+        # PAGE 6: MATURITY DISTRIBUTION
         # ====================
         elements.append(PageBreak())
         
-        elements.append(Paragraph("Income Projection & Total Return", heading_style))
+        elements.append(Paragraph("Maturity Distribution", heading_style))
         elements.append(Spacer(1, 0.2*inch))
         
-        projection_data = [['#', 'Security', 'Invested', 'Annual Income', 'Total Income', 'Total Return']]
+        # Create maturity distribution chart
+        fig, ax = plt.subplots(figsize=(7, 4))
+        fig.patch.set_facecolor('white')
+        
+        df['maturity_year'] = df['maturity'].dt.year
+        maturity_by_year = df.groupby('maturity_year')['amount'].sum()
+        
+        bars = ax.bar(maturity_by_year.index, maturity_by_year.values, 
+                     color='#3498db', alpha=0.85, edgecolor='white', linewidth=1.5)
+        
+        for bar in bars:
+            height = bar.get_height()
+            ax.text(bar.get_x() + bar.get_width()/2., height,
+                   f'${height:,.0f}', ha='center', va='bottom', fontsize=9)
+        
+        ax.set_xlabel('Maturity Year', fontsize=11, fontweight='bold')
+        ax.set_ylabel('Total Investment ($)', fontsize=11, fontweight='bold')
+        ax.set_title('Investment Amount by Maturity Year', fontsize=13, fontweight='bold', pad=15)
+        ax.grid(True, alpha=0.3, axis='y', linestyle='-', linewidth=0.5)
+        ax.spines['top'].set_visible(False)
+        ax.spines['right'].set_visible(False)
+        
+        plt.tight_layout()
+        
+        img_buffer = BytesIO()
+        plt.savefig(img_buffer, format='png', dpi=200, bbox_inches='tight', facecolor='white')
+        img_buffer.seek(0)
+        plt.close()
+        
+        img = Image(img_buffer, width=6.5*inch, height=3.5*inch)
+        elements.append(img)
+        elements.append(Spacer(1, 0.2*inch))
+        
+        # Year distribution analysis
+        year_counts = df['maturity_year'].value_counts().sort_index()
+        dist_text = f"""
+        <b>Distribution Analysis:</b> Maturities span {year_counts.index.min()} to {year_counts.index.max()}, 
+        with an average of ${(df['amount'].sum() / len(year_counts)):,.0f} allocated per year. 
+        This balanced distribution ensures consistent cash flow availability throughout the investment horizon.
+        """
+        elements.append(Paragraph(dist_text, body_style))
+        
+        # ====================
+        # PAGE 7: PORTFOLIO HOLDINGS
+        # ====================
+        elements.append(PageBreak())
+        
+        elements.append(Paragraph("Portfolio Holdings Detail", heading_style))
+        elements.append(Spacer(1, 0.2*inch))
+        
+        # Bond holdings table
+        bond_data = [['#', 'Security Name', 'Type', 'Amount', 'Yield', 'Maturity', 'Years', 'Annual Income']]
         for idx, row in df.iterrows():
-            projection_data.append([
+            sec_type = row['security_type'] if row['security_type'] != '-' else '-'
+            bond_data.append([
                 row['name'].replace('Bond ', ''),
+                sec_type,
                 f"${row['amount']:,.0f}",
-                f"${row['annual_income']:,.0f}",
-                f"${row['total_income_to_maturity']:,.0f}",
-                f"${row['total_return']:,.0f}"
+                f"{row['yield']:.2f}%",
+                row['maturity'].strftime('%m/%d/%Y'),
+                f"{row['years_to_maturity']:.1f}",
+                f"${row['annual_income']:,.0f}"
             ])
         
-        projection_data.append([
-            'TOTAL',
-            '',
-            f"${df['amount'].sum():,.0f}",
-            f"${df['annual_income'].sum():,.0f}",
-            f"${df['total_income_to_maturity'].sum():,.0f}",
-            f"${df['total_return'].sum():,.0f}"
-        ])
-        
-        projection_table = Table(projection_data, colWidths=[0.4*inch, 2*inch, 1.2*inch, 1.2*inch, 1.2*inch, 1.2*inch])
-        projection_table.setStyle(TableStyle([
+        bond_table = Table(bond_data, colWidths=[0.4*inch, 1.6*inch, 0.8*inch, 0.9*inch, 0.6*inch, 0.9*inch, 0.5*inch, 0.9*inch])
+        bond_table.setStyle(TableStyle([
             ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#89837C')),
             ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-            ('ALIGN', (0, 0), (1, -1), 'LEFT'),
-            ('ALIGN', (2, 0), (-1, -1), 'RIGHT'),
+            ('ALIGN', (0, 0), (2, -1), 'LEFT'),
+            ('ALIGN', (3, 0), (-1, -1), 'RIGHT'),
             ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
             ('FONTSIZE', (0, 0), (-1, 0), 9),
             ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
             ('TOPPADDING', (0, 0), (-1, 0), 10),
-            ('BACKGROUND', (0, 1), (-1, -2), colors.white),
-            ('BACKGROUND', (0, -1), (-1, -1), colors.HexColor('#89837C')),
-            ('TEXTCOLOR', (0, -1), (-1, -1), colors.white),
-            ('FONTNAME', (0, 1), (-1, -2), 'Helvetica'),
-            ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
+            ('BACKGROUND', (0, 1), (-1, -1), colors.white),
+            ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
             ('FONTSIZE', (0, 1), (-1, -1), 8),
-            ('LEFTPADDING', (0, 0), (-1, -1), 8),
-            ('RIGHTPADDING', (0, 0), (-1, -1), 8),
+            ('LEFTPADDING', (0, 0), (-1, -1), 6),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 6),
             ('TOPPADDING', (0, 1), (-1, -1), 8),
             ('BOTTOMPADDING', (0, 1), (-1, -1), 8),
             ('LINEBELOW', (0, 0), (-1, -2), 0.5, colors.HexColor('#bdc3c7')),
-            ('ROWBACKGROUNDS', (0, 1), (-1, -2), [colors.white, colors.HexColor('#f8f9fa')])
+            ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#f8f9fa')])
         ]))
         
-        elements.append(projection_table)
-        elements.append(Spacer(1, 0.3*inch))
+        elements.append(bond_table)
+        
         
         conclusion_text = f"""
         <b>Conclusion:</b> This bond ladder investment proposal provides a disciplined approach to fixed-income investing, 
@@ -309,6 +351,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
         combined with systematic maturity spacing, positions the portfolio to generate consistent income while 
         maintaining flexibility for market opportunities.
         """
+        elements.append(Spacer(1, 0.2*inch))
         elements.append(Paragraph(conclusion_text, body_style))
         
         # Build PDF with custom canvas
