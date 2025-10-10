@@ -161,7 +161,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
             ['Portfolio Snapshot', ''],
             ['Total Investment', f'${total_invested:,.2f}'],
             ['Weighted Average Yield', f'{weighted_avg_yield:.2f}%'],
-            ['Average Maturity', f'{avg_maturity:.1f} years'],
+            ['Weighted Average Maturity', f'{avg_maturity:.1f} years'],
             ['Maturity Range', f'{maturity_min_years:.1f} - {maturity_max_years:.1f} years'],
             ['Projected Annual Income', f'${total_annual_income:,.2f}'],
         ]
@@ -332,7 +332,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
                 f"${row['annual_income']:,.0f}"
             ])
         
-        bond_table = Table(bond_data, colWidths=[0.4*inch, 1.6*inch, 0.8*inch, 0.5*inch, 0.6*inch, 0.5*inch, 1.2*inch])
+        bond_table = Table(bond_data, colWidths=[0.3*inch, 1.3*inch, 0.8*inch, 0.5*inch, 0.8*inch, 0.5*inch, 1.2*inch])
         bond_table.setStyle(TableStyle([
             ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#89837C')),
             ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
@@ -344,7 +344,7 @@ def generate_pdf_report(df, total_invested, total_annual_income, weighted_avg_yi
             ('TOPPADDING', (0, 0), (-1, 0), 10),
             ('BACKGROUND', (0, 1), (-1, -1), colors.white),
             ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
-            ('FONTSIZE', (0, 1), (-1, -1), 8),
+            ('FONTSIZE', (0, 1), (-1, -1), 10),
             ('LEFTPADDING', (0, 0), (-1, -1), 6),
             ('RIGHTPADDING', (0, 0), (-1, -1), 6),
             ('TOPPADDING', (0, 1), (-1, -1), 8),
@@ -575,7 +575,7 @@ else:
     total_invested = df['amount'].sum()
     total_annual_income = df['annual_income'].sum()
     weighted_avg_yield = (df['amount'] * df['yield']).sum() / total_invested
-    avg_maturity = df['years_to_maturity'].mean()
+    avg_maturity = (df['amount'] * df['years_to_maturity']).sum() / total_invested
     
     with col1:
         st.metric("Total Invested", f"${total_invested:,.2f}")
@@ -753,7 +753,7 @@ else:
             max_gap = gaps.max()
             min_gap = gaps[gaps > 0].min() if any(gaps > 0) else 0
             
-            st.metric("Average Maturity Gap (years)", f"{avg_gap:.2f}")
+            st.metric("Weighted Average Maturity Gap (years)", f"{avg_gap:.2f}")
             st.caption("Average time between bond maturities")
             
             col_a, col_b = st.columns(2)
